@@ -1,0 +1,44 @@
+{
+  "name": "dsh-forge-gitea",
+  "description": "Gitea provider for the DeepSeek Harness experimental forge registry, read and written through the Gitea REST API",
+  "version": "0.1.0",
+  "icon": "./icon.svg",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test --test-isolation=none"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "forge",
+    "gitea",
+    "pull-request"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chang110/dsh-forge-gitea.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
