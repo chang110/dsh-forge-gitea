@@ -39,6 +39,16 @@ test('baseUrls are validated and trimmed of trailing slashes', () => {
   assert.throws(() => normalizeConfig({ baseUrls: { 'bad host': 'https://x.example' } }), /not a valid host/);
 });
 
+test('viewerHosts lists one alias per API base URL while hosts keep every alias', () => {
+  const config = normalizeConfig({
+    hosts: ['localhost:5600', 'git.local', 'other.example'],
+    baseUrls: { 'localhost:5600': 'http://localhost:5600/', 'git.local': 'http://localhost:5600' },
+  });
+  assert.deepEqual(config.hosts, ['localhost:5600', 'git.local', 'other.example']);
+  assert.deepEqual(config.viewerHosts, ['localhost:5600', 'other.example']);
+  assert.equal(isServedHost(config, 'git.local'), true);
+});
+
 test('tokens are trimmed and empty tokens are dropped', () => {
   const config = normalizeConfig({ tokens: { 'Gitea.Example': '  secret  ', 'other.example': '   ' } });
   assert.deepEqual(config.tokens, { 'gitea.example': 'secret' });

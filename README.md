@@ -69,7 +69,7 @@ $env:GITEA_TOKEN_GITEA_EXAMPLE = 'your-token'
 | Option | Default | Description |
 | --- | --- | --- |
 | `hosts` | `["gitea.com"]` | Hosts served by this provider; at least one. Lowercase, optionally with a port. **A host can only be served by one forge provider**, so it must not be a host already used by `forge-github` or `forge-gitlab` |
-| `baseUrls` | `{}` | host -> web base URL used for the HTTP API base, file/PR links and resolving root-relative `target_url` values. Supports reverse-proxy sub-paths such as `"https://gitea.example/gitea"`; no query or fragment |
+| `baseUrls` | `{}` | host -> web base URL used for the HTTP API base, file/PR links and resolving root-relative `target_url` values. Supports reverse-proxy sub-paths such as `"https://gitea.example/gitea"`; no query or fragment. Host aliases sharing one base URL keep resolving links, but only the first alias is listed in change-request lists to avoid duplicate entries |
 | `tokens` | `{}` | host -> plaintext access token |
 | `tokenEnv` | `GITEA_TOKEN` | Credential reference name and fallback environment variable name; must be a valid variable name |
 | `timeoutMs` | `20000` | Timeout of a single HTTP request |

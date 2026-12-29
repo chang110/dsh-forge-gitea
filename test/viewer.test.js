@@ -179,6 +179,14 @@ test('viewer metadata and authored list summaries', async () => {
   assert.equal(stub.requests.some((r) => r.path === '/repos/octo/demo/pulls/7'), true);
 });
 
+test('viewer lists one host for aliases that share an API base URL', () => {
+  const { provider } = world({
+    hosts: ['localhost:5600', 'git.local'],
+    baseUrls: { 'localhost:5600': 'http://localhost:5600', 'git.local': 'http://localhost:5600' },
+  });
+  assert.deepEqual(provider.viewer.hosts, ['localhost:5600']);
+});
+
 test('authored list short-circuits when the author is another user', async () => {
   const { provider, stub } = world();
   const result = await provider.viewer.list({
