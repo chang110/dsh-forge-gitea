@@ -14,7 +14,7 @@ test('status.fetch maps a Gitea pull request into a full snapshot', async () => 
   assert.equal(snap.title, 'Add widget');
   assert.equal(snap.state, 'open');
   assert.equal(snap.draft, true);
-  assert.deepEqual(snap.author, { login: 'alice', avatarUrl: 'https://avatars/alice', bot: false });
+  assert.equal(snap.author, 'alice');
   assert.equal(snap.headBranch, 'feature');
   assert.equal(snap.headSha, HEAD);
   assert.equal(snap.baseBranch, 'main');
@@ -51,6 +51,17 @@ test('status.fetch maps a Gitea pull request into a full snapshot', async () => 
   assert.deepEqual(snap.stateChanges, ['close']);
   assert.deepEqual(snap.ref, ref());
   assert.ok(stub.requests.some((r) => r.path === '/repos/octo/demo/pulls/7'));
+});
+
+test('snapshot.author is the login string, or null when the host hides the author', async () => {
+  const { provider, stub } = setup();
+  const key = 'gitea:gitea.example/octo/demo#7';
+  const first = await provider.status.fetch([ref()], signal).then((m) => m.get(key));
+  assert.equal(first.author, 'alice');
+  assert.equal(typeof first.author, 'string');
+  stub.pr.user = null;
+  const second = await provider.status.fetch([ref()], signal).then((m) => m.get(key));
+  assert.equal(second.author, null);
 });
 
 test('status.fetch reports per-ref failures for unsupported hosts and missing pulls', async () => {
