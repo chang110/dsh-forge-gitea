@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）的 Gitea forge provider 插件。它通过 Gitea REST 
 
 - 包名：`dsh-forge-gitea`
 - forge id：`gitea`（`label: Gitea`，`changeRequestNoun: pull-request`）
-- 运行时依赖：无；纯 ESM，Node.js >= 20
+- 运行时依赖：`@deepseek-ai/schemastery`（配置 schema）；纯 ESM，Node.js >= 20
 - 对照的 API：Gitea REST API v1（开发时对照 gitea.com `29.0.0+dev` 的 swagger）
 
 ## 功能
@@ -45,7 +45,7 @@ DeepSeek Harness（DSH）的 Gitea forge provider 插件。它通过 Gitea REST 
 
 4. 在 profile 目录安装依赖（如果由 DSH 插件管理器安装则按其提示操作），然后重启 DSH。
 
-> 本插件 0.1.0 不提供独立的客户端设置页。DSH 的「GitHub 变更请求」设置页里的主机行是官方代码里只内建 GitHub/GitLab 的，Gitea 主机不会出现在那个页面上，请在 profile 的 `cordis.patch.yml` 里配置。
+> Gitea 主机有自己的设置页：在 DSH 的**插件**页面找到 `dsh-forge-gitea` 条目，即可编辑 `hosts` 与 `baseUrls`。DSH 的「GitHub 变更请求」设置页里的主机行是官方代码里只内建 GitHub/GitLab 的，不包含 Gitea。
 
 ## 令牌与权限
 
@@ -63,6 +63,15 @@ PowerShell 示例：
 ```powershell
 $env:GITEA_TOKEN_GITEA_EXAMPLE = 'your-token'
 ```
+
+## 插件设置页
+
+在 DSH 的**插件**页面打开 `dsh-forge-gitea` 的配置视图（slot `dsh-forge-gitea#forge-gitea`），可编辑两个热更新配置：
+
+- **主机**：添加或移除 Gitea 主机名（可带端口）；会校验格式、转为小写并要求不重复。
+- **API 基地址**：每个主机可选填 HTTP(S) 基地址，用于反向代理或本机映射；留空时使用 `https://<host>`。
+
+修改先作为草稿暂存并即时校验，点击**保存**后才会写入；**放弃**恢复已保存的值。保存后 provider 会立即更新，无需重启 DSH。当部署将设置设为只读时，本页也会只读显示。令牌不在此页面填写（见「令牌与权限」），其余配置项仍在 profile 的 `cordis.patch.yml` 中配置。
 
 ## 配置项
 
@@ -90,7 +99,6 @@ $env:GITEA_TOKEN_GITEA_EXAMPLE = 'your-token'
 - **自动合并**依赖 Gitea 的 `merge_when_checks_succeed`；旧版 Gitea 若不支持该能力，操作会明确失败而不会假装成功。取消自动合使用 `DELETE /pulls/{index}/merge`。
 - **未实现的可选项**：`rerunChecks`、`briefs`、`history.compare` 之外的额外历史能力、`viewed`、多行评论等。缺失的能力在 DSH 中会按 unsupported 处理或隐藏对应入口。
 - **版本兼容性**：面向较新的 Gitea（含 `auto_merge`、审查评论 reply、resolve/unresolve 等较新端点的版本）。更老的实例上调用这些端点会得到失败结果；Forgejo 未做专门测试。
-- **无客户端设置页**：见「安装」一节的说明。
 
 ## 开发与测试
 
@@ -111,6 +119,7 @@ lib/
   mapping.js     Gitea → forge 数据映射（reviewers、checks、labels、timeline 等）
   urls.js        remote/URL 解析与规范化
   config.js      配置默认值与校验
+  schema.js      DSH Config schema（hosts/baseUrls 为 volatile）
   support.js     公共辅助（错误转换、并发池、路径编码等）
   credentials-ref.js  credentials 引用名校验
 cordis.patch.yml  bundle 的 insert 声明

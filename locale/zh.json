@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gitea 变更请求",
+    "description": "通过 Gitea REST API 在代码评审中读取和写入 Gitea 变更请求。"
+  }
+}

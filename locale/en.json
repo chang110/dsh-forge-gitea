@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gitea change requests",
+    "description": "Read and write Gitea change requests in code review through the Gitea REST API."
+  }
+}

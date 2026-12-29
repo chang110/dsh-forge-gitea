@@ -4,7 +4,7 @@ A Gitea forge provider plugin for DeepSeek Harness (DSH). It connects Gitea pull
 
 - Package: `dsh-forge-gitea`
 - Forge id: `gitea` (`label: Gitea`, `changeRequestNoun: pull-request`)
-- Runtime dependencies: none; pure ESM, Node.js >= 20
+- Runtime dependencies: `@deepseek-ai/schemastery` (configuration schema); pure ESM, Node.js >= 20
 - API reference: Gitea REST API v1 (developed against the gitea.com `29.0.0+dev` swagger)
 
 ## Features
@@ -45,7 +45,7 @@ The package is not published to npm yet; install it from the GitHub repository o
 
 4. Install the profile dependencies (or let the DSH plugin manager do it), then restart DSH.
 
-> Version 0.1.0 ships no dedicated client settings page. The host rows on the official "GitHub change requests" settings page are hard-coded in DSH for GitHub and GitLab, so Gitea hosts will not show up there; configure the provider in the profile `cordis.patch.yml` instead.
+> Gitea hosts have their own settings page: open DSH **Plugins**, find the `dsh-forge-gitea` entry, and edit `hosts` and `baseUrls` there. The host rows on the official "GitHub change requests" page are hard-coded for GitHub and GitLab and do not include Gitea.
 
 ## Tokens and permissions
 
@@ -63,6 +63,15 @@ PowerShell example:
 ```powershell
 $env:GITEA_TOKEN_GITEA_EXAMPLE = 'your-token'
 ```
+
+## Plugin settings page
+
+Open DSH **Plugins** and the configuration view for `dsh-forge-gitea` (slot `dsh-forge-gitea#forge-gitea`) to edit the two live settings:
+
+- **Hosts**: add or remove Gitea host names (with optional port). Host names are validated, lowercased and must be unique.
+- **API base URLs**: optional per-host HTTP(S) base URL for reverse proxies or local mappings. Leave it empty to use `https://<host>`.
+
+Changes are staged as a draft, validated inline, and applied only when you press **Save**; **Discard** restores the saved values. Saving updates the provider immediately without restarting DSH. Settings are read-only when the deployment makes settings immutable. Tokens are not entered on this page (see Tokens and permissions); the remaining options below are configured in the profile `cordis.patch.yml`.
 
 ## Configuration
 
@@ -90,7 +99,6 @@ $env:GITEA_TOKEN_GITEA_EXAMPLE = 'your-token'
 - **Auto-merge** uses Gitea's `merge_when_checks_succeed`. On older Gitea versions that do not support it, the action fails explicitly instead of pretending to succeed. Cancelling uses `DELETE /pulls/{index}/merge`.
 - **Optional capabilities not implemented**: `rerunChecks`, `briefs`, `viewed`, multi-line comments, and edit/delete of review comments. Missing capabilities are treated as unsupported or their entry points are hidden by DSH.
 - **Version compatibility**: targets recent Gitea releases (with `auto_merge`, review comment replies and resolve/unresolve endpoints). Older instances fail these calls explicitly. Forgejo has not been specifically tested.
-- **No client settings page**: see Installation above.
 
 ## Development and tests
 
@@ -111,6 +119,7 @@ lib/
   mapping.js     Gitea -> forge mappings (reviewers, checks, labels, timeline, ...)
   urls.js        remote / URL parsing and canonicalisation
   config.js      config defaults and validation
+  schema.js      DSH Config schema (volatile hosts/baseUrls)
   support.js     shared helpers (failure conversion, pool, path building)
   credentials-ref.js  credential reference name validation
 cordis.patch.yml  bundle insert declaration

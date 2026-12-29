@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import plugin, { name, inject, apply } from '../lib/index.js';
+import { Config, name, inject, apply } from '../lib/index.js';
 
 const signal = new AbortController().signal;
 
@@ -69,9 +69,8 @@ function respond(status, body) {
 test('plugin exports its name, inject list and applies into the forge service', async () => {
   assert.equal(name, 'forge-gitea');
   assert.deepEqual(inject, ['forge']);
-  assert.equal(plugin.name, 'forge-gitea');
-  assert.deepEqual(plugin.inject, ['forge']);
-  assert.equal(plugin.apply, apply);
+  assert.equal(typeof Config, 'function');
+  assert.ok('toJSON' in Config);
 
   const { ctx, registered } = fakeContext();
   apply(ctx, { hosts: ['Gitea.Example'], tokens: { 'GITEA.EXAMPLE': 'tok' } });
@@ -219,4 +218,62 @@ test('plugin tolerates missing or broken credential services and missing resolut
       assert.deepEqual(warnings, [], entry.label);
     }
   });
+});
+
+test('plugin rebuilds its provider when volatile hosts and baseUrls change', () => {
+  let hosts = ['old.example'];
+  let baseUrls = {};
+  const handlers = new Map();
+  let provider;
+  let registration;
+  let settingsOptions;
+  const { ctx, warnings } = fakeContext();
+  ctx.forge.register = (next) => {
+    provider = next;
+    registration = {
+      replace(replacement) {
+        if (next._rejectReplace) throw new Error('replace rejected');
+        provider = replacement;
+      },
+    };
+    return registration;
+  };
+  ctx.on = (event, handler) => { handlers.set(event, handler); };
+  ctx.inject = (names, callback) => {
+    assert.deepEqual(names, ['settings']);
+    callback({
+      effect(fn) { return fn(); },
+      settings: { configure(options, fiber) { settingsOptions = { options, fiber }; return () => {}; } },
+    });
+  };
+  ctx.fiber = { id: 'fiber' };
+  const raw = {
+    hosts: { get: () => hosts },
+    baseUrls: { get: () => baseUrls },
+    tokenEnv: 'GITEA_TOKEN',
+  };
+  apply(ctx, raw);
+  assert.deepEqual(provider.hosts, ['old.example']);
+  assert.equal(handlers.has('loader/volatile-update'), true);
+  assert.deepEqual(settingsOptions, { options: { auto: false }, fiber: ctx.fiber });
+
+  hosts = ['New.Example', 'alias.example'];
+  baseUrls = { 'new.example': 'http://localhost:5600', 'alias.example': 'http://localhost:5600' };
+  handlers.get('loader/volatile-update')(['hosts', 'baseUrls']);
+  assert.deepEqual(provider.hosts, ['new.example', 'alias.example']);
+  assert.deepEqual(provider.viewer.hosts, ['new.example']);
+  assert.deepEqual(provider.repositoryFromRemote('http://alias.example/octo/demo.git'), {
+    forge: 'gitea', host: 'alias.example', owner: 'octo', name: 'demo',
+  });
+
+  hosts = ['bad host!'];
+  handlers.get('loader/volatile-update')(['hosts']);
+  assert.deepEqual(provider.hosts, ['new.example', 'alias.example']);
+  assert.match(warnings[0], /forge-gitea: configuration update rejected: forge-gitea: hosts entry is not a valid host: bad host!/);
+
+  hosts = ['old.example'];
+  baseUrls = {};
+  handlers.get('loader/volatile-update')(['hosts']);
+  assert.deepEqual(provider.hosts, ['old.example']);
+  assert.deepEqual(warnings.length, 1);
 });
